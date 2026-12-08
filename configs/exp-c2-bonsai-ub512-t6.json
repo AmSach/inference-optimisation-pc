@@ -1,0 +1,59 @@
+{
+  "name": "exp-c2-bonsai-ub512-t6",
+  "base_url": "http://127.0.0.1:8087",
+  "model": "default",
+  "launch_daemon": [
+    "E:\\OllamaModels\\Bonsai-demo\\bin\\cuda\\llama-server.exe",
+    "-m",
+    "E:\\OllamaModels\\Bonsai-2.5-27B-PTQ1_0-CRACK.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8087",
+    "-ngl",
+    "99",
+    "-c",
+    "2560",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "512",
+    "-ub",
+    "512",
+    "-t",
+    "6",
+    "--poll",
+    "50",
+    "--prio",
+    "2"
+  ],
+  "stop_after_run": true,
+  "health_timeout_s": 180,
+  "concurrency": 1,
+  "prefill_lengths": [
+    1024,
+    2048
+  ],
+  "temperature": 0.6,
+  "memory": {
+    "cap_gib": 14.5,
+    "probe": [
+      "python",
+      "scripts/mem.py",
+      "llama-server.exe"
+    ],
+    "interval_s": 2
+  },
+  "require_ac": true,
+  "high_priority": true,
+  "cpu_affinity": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ]
+}

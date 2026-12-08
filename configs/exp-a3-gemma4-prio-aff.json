@@ -1,0 +1,60 @@
+{
+  "name": "exp-a3-gemma4-prio-aff",
+  "base_url": "http://127.0.0.1:8085",
+  "model": "default",
+  "launch_daemon": [
+    "D:\\tools\\llama-cpp-b13004\\llama-server.exe",
+    "-m",
+    "E:\\OllamaModels\\gemma_4_26b_sub5gb_insitu.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8085",
+    "-ngl",
+    "99",
+    "-c",
+    "4096",
+    "-np",
+    "1",
+    "-fa",
+    "on",
+    "-b",
+    "512",
+    "-ub",
+    "256",
+    "-t",
+    "6",
+    "-bs",
+    "--prio",
+    "2",
+    "--poll",
+    "50"
+  ],
+  "stop_after_run": true,
+  "health_timeout_s": 180,
+  "concurrency": 1,
+  "prefill_lengths": [
+    1024,
+    2048
+  ],
+  "temperature": 0.6,
+  "memory": {
+    "cap_gib": 14.5,
+    "probe": [
+      "python",
+      "scripts/mem.py",
+      "llama-server.exe"
+    ],
+    "interval_s": 2
+  },
+  "require_ac": true,
+  "high_priority": true,
+  "cpu_affinity": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ]
+}

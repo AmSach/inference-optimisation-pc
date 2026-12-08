@@ -44,4 +44,9 @@ Methodology: 0xSero `inference-optimisation` skill (ceilings first, one lever pe
 - Also check whether newer `llama-cpp-b13004` supports `PTQ1_0`.
 
 ## Experiment Log
-(Updated after each verified `run_queue.py` interleaved run.)
+
+### 2026-12-08 - Hardware Roofline & Harness Verification
+- **`scripts/measure_hw.py` (`hw_baseline.json`):** Measured `161.65 GB/s` D2D copy (`P3`, `7001 MHz` mem clock vs `8001 MHz` max), `6.60 / 6.56 GB/s` PCIe H2D/D2H, `21.89 TFLOPS` FP16 (`4096^3`), `22.63 TFLOPS` BF16 (`4096^3`), `21.23 TFLOPS` FP16 (`8192^3`).
+- **`pytest tests/test_harness.py -v`:** 4 passed in 3.73s (ceiling calculations, bench AC/loop/needle checks, 12 generated A/B configs, CLI entrypoints).
+- **Live `run_queue.py` A/B Runs (Deferred / Blocked on Active GPU Lock):** `run_sub6_controls_ta.py` (`ds_maple_48.gguf` + `gemma4_48exp_sub6`) is actively occupying `5,421 / 6,141 MiB` VRAM on port 8097 with `run_qwen4_tech_agent.py` (`UD-IQ3_XXS`) queued behind `fast_download.py`. Per 0xSero Ground Rule #4 (one GPU job at a time), interleaved `ctl -> cand -> ctl` server runs were staged and validated, not executed concurrently on top of active MAPLE benchmarks.
+
