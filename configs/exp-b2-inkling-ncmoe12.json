@@ -5,7 +5,7 @@
   "launch_daemon": [
     "D:\\tools\\llama-cpp-mainline\\llama-server.exe",
     "-m",
-    "D:\\models\\inkling2_maple\\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
+    "E:\\maple\\models\\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
     "--host",
     "127.0.0.1",
     "--port",

@@ -40,7 +40,7 @@ def main() -> None:
     bonsai_bin = r"E:\OllamaModels\Bonsai-demo\bin\cuda\llama-server.exe"
 
     gemma_model = r"E:\OllamaModels\gemma_4_26b_sub5gb_insitu.gguf"
-    inkling_model = r"D:\models\inkling2_maple\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf"
+    inkling_model = r"E:\maple\models\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf"
     bonsai_model = r"E:\OllamaModels\Bonsai-2.5-27B-PTQ1_0-CRACK.gguf"
 
     # Track A: Gemma4-26B-A4B (100% VRAM MoE)

@@ -1,0 +1,40 @@
+{
+  "updated": "2026-12-08",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU (6140.5 MiB)",
+    "power_plan": "High performance (8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c)",
+    "d2d_bandwidth_gbs_balanced": 161.65,
+    "d2d_bandwidth_gbs_high_perf": 170.14
+  },
+  "best_configs": {
+    "gemma4-26b": {
+      "config_file": "configs/exp-a1-gemma4-bs.json",
+      "c1_decode_tps": 61.94,
+      "c1_decode_warm_tps": 62.72,
+      "prefill_2048_tps": 1257.9,
+      "ttft_short_ms": 235.0,
+      "baseline_ollama_tps": 27.7,
+      "verdict": "ACCEPTED (+124% vs Ollama, beats both exp-a0 controls; adds -np 1 -t 6 -bs)"
+    },
+    "inkling2-108exp": {
+      "config_file": "configs/exp-b3-inkling-t6-aff.json",
+      "c1_decode_tps": 12.14,
+      "prefill_1024_tps": 63.0,
+      "prefill_4096_tps": 61.3,
+      "ttft_short_ms": 828.0,
+      "mem_peak_gib": 9.2,
+      "baseline_c1_tps": 7.38,
+      "baseline_prefill_1024_tps": 27.2,
+      "baseline_ttft_short_ms": 1938.0,
+      "verdict": "ACCEPTED (+64.5% decode, +131.6% 1K prefill, +100.3% 4K prefill, -57% TTFT; -lm none + -ncmoe 14 + -t 6 + Zen4 physical cores + -bs + --prio 2)"
+    },
+    "bonsai25-27b": {
+      "config_file": "configs/exp-c0-bonsai-ctl.json",
+      "c1_decode_tps": 19.84,
+      "prefill_1024_tps": 187.4,
+      "prefill_2048_tps": 211.0,
+      "ttft_short_ms": 453.0,
+      "verdict": "BASELINE RETAINED (q4_0 KV beat f16 KV exp-c1 19.77 tok/s and saved VRAM)"
+    }
+  }
+}

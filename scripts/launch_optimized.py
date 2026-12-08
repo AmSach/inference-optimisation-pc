@@ -11,7 +11,6 @@ import json
 import os
 import subprocess
 import sys
-import time
 
 import psutil
 
@@ -25,10 +24,10 @@ PRESETS = {
         "port": 8085,
         "flags": [
             "-ngl", "99", "-c", "4096", "-np", "1", "-fa", "on",
-            "-b", "1024", "-ub", "512", "-t", "6", "-bs", "--prio", "2", "--poll", "50",
+            "-b", "512", "-ub", "256", "-t", "6", "-bs", "--repeat-penalty", "1.1",
         ],
         "trim_ram": False,
-        "notes": "100% VRAM MoE (4.42 GiB). Candidate awaiting interleaved A/B check vs Ollama 27.7 tok/s.",
+        "notes": "Verified Track A winner: 61.94-62.72 tok/s decode, 1257.9 tok/s 2K prefill (vs 27.7 Ollama).",
     },
     "bonsai-25-27b": {
         "bin": r"E:\OllamaModels\Bonsai-demo\bin\cuda\llama-server.exe",
@@ -36,22 +35,22 @@ PRESETS = {
         "port": 8081,
         "flags": [
             "-ngl", "99", "-c", "2560", "-np", "1", "-fa", "on",
-            "-b", "512", "-ub", "512", "-t", "6", "--prio", "2", "--poll", "50",
+            "-ctk", "q4_0", "-ctv", "q4_0", "-b", "512", "-ub", "128", "-t", "4", "--poll", "1", "--prio", "2",
         ],
         "trim_ram": False,
-        "notes": "100% VRAM Dense PTQ1_0 (5.58 GiB). Drops q4_0 KV tax on 16/64 sparse-KV layers.",
+        "notes": "Verified Track C winner: 19.84 tok/s decode, 211.0 tok/s 2K prefill (q4_0 KV beat f16 KV).",
     },
     "inkling2-108exp": {
         "bin": r"D:\tools\llama-cpp-mainline\llama-server.exe",
-        "model": r"D:\models\inkling2_maple\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
+        "model": r"E:\maple\models\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
         "port": 8097,
         "flags": [
             "-ngl", "99", "-c", "8192", "-np", "1", "-fa", "on",
             "-ctk", "q8_0", "-ctv", "q8_0", "-b", "512", "-ub", "256", "-t", "6",
-            "-ncmoe", "12", "--no-op-offload", "-lm", "none", "--prio", "2", "--jinja",
+            "-ncmoe", "14", "--no-op-offload", "-lm", "none", "-bs", "--prio", "2", "--jinja",
         ],
         "trim_ram": True,
-        "notes": "Hybrid MoE candidate: disables mmap (-lm none) and trims idle RAM to stop paging.",
+        "notes": "Verified Track B winner: 12.14 tok/s decode (+64.5%), 63.0/61.3 tok/s prefill (+132%/+100%), 828 ms TTFT.",
     },
 }
 

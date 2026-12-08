@@ -46,7 +46,22 @@ Methodology: 0xSero `inference-optimisation` skill (ceilings first, one lever pe
 ## Experiment Log
 
 ### 2026-12-08 - Hardware Roofline & Harness Verification
-- **`scripts/measure_hw.py` (`hw_baseline.json`):** Measured `161.65 GB/s` D2D copy (`P3`, `7001 MHz` mem clock vs `8001 MHz` max), `6.60 / 6.56 GB/s` PCIe H2D/D2H, `21.89 TFLOPS` FP16 (`4096^3`), `22.63 TFLOPS` BF16 (`4096^3`), `21.23 TFLOPS` FP16 (`8192^3`).
-- **`pytest tests/test_harness.py -v`:** 4 passed in 3.73s (ceiling calculations, bench AC/loop/needle checks, 12 generated A/B configs, CLI entrypoints).
-- **Live `run_queue.py` A/B Runs (Deferred / Blocked on Active GPU Lock):** `run_sub6_controls_ta.py` (`ds_maple_48.gguf` + `gemma4_48exp_sub6`) is actively occupying `5,421 / 6,141 MiB` VRAM on port 8097 with `run_qwen4_tech_agent.py` (`UD-IQ3_XXS`) queued behind `fast_download.py`. Per 0xSero Ground Rule #4 (one GPU job at a time), interleaved `ctl -> cand -> ctl` server runs were staged and validated, not executed concurrently on top of active MAPLE benchmarks.
+- **`scripts/measure_hw.py` (`hw_baseline.json` vs `hw_highperf.json`):** Balanced scheme (`381b4222-f694-41f0-9685-ff5bb260df2e`) measured `161.65 GB/s` D2D copy (`P3`, `7001 MHz` mem clock vs `8001 MHz` max), `6.60 / 6.56 GB/s` PCIe H2D/D2H, `21.89 TFLOPS` FP16 (`4096^3`), `22.63 TFLOPS` BF16 (`4096^3`), `21.23 TFLOPS` FP16 (`8192^3`). Switching Windows power plan to High performance (`8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`) lifted measured D2D copy bandwidth to `170.14 GB/s` (`+5.25%`), with `6.61 / 6.53 GB/s` PCIe H2D/D2H, `21.74 TFLOPS` FP16 (`4096^3`), `22.19 TFLOPS` BF16 (`4096^3`).
+- **`scripts/probe_ncmoe.py` (`Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf`, `7.36 GiB`):** Sweep across `ncmoe` values showed `ncmoe=10` (`5705 MiB` self, `0` free), `ncmoe=12` (`5064 MiB` self, `0` free), `ncmoe=14` (`4629 MiB` self = `3881.0` model + `242.2` KV + `498.5` compute, `360 MiB` free), `ncmoe=16` (`4082 MiB` self, `908` free), `ncmoe=18` (`3424 MiB` self, `1566` free).
+
+### 2026-12-08 - Interleaved `ctl -> cand -> ctl` A/B Results (`ledger.jsonl`, 18 Runs)
+- **Track A (`gemma_4_26b_sub5gb_insitu.gguf`, `4.42 GiB`, `llama-cpp-b13004`, Ollama baseline `27.7 tok/s`):**
+  - `exp-a0-gemma4-ctl`: `61.19` / `61.02 tok/s` decode, `966.8 / 1098.8` (`1K`) and `1175.2 / 1191.3` (`2K`) prefill, `281.0 / 172.0 ms` TTFT, `10.18 GiB` peak mem.
+  - `exp-a1-gemma4-bs` (`+ -bs` GPU backend sampling): **ACCEPTED** at `61.94 tok/s` (`+1.5%` decode over `a0`, later `62.72 / 61.13 tok/s` in `a4` A/B), `1257.9 tok/s` `2K` prefill, `235.0 ms` TTFT.
+  - `exp-a4-gemma4-ngram` (`--spec-type ngram-mod`): **REJECTED** (`62.65 tok/s` decode vs `62.72 / 61.13 tok/s` `a1` controls, triggered `LOOP` flag).
+- **Track B (`Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf`, `7.36 GiB`, `mainline`):**
+  - `exp-b0-inkling-ctl` (`-ncmoe 18`, `mmap`, `-t 4`): `7.38 / 8.13 tok/s` decode, `27.2 / 27.9` (`1K`), `30.6 / 29.0` (`4K`), `1938.0 / 1641.0 ms` TTFT.
+  - `exp-b1-inkling-nommap` (`+ -lm none`): **ACCEPTED** vs `b0` (`8.24 tok/s` decode, `31.4 / 32.6 tok/s` prefill, `984.0 ms` TTFT, `9.34 GiB` peak mem).
+  - `exp-b2-inkling-ncmoe14` (`+ -ncmoe 14`): **ACCEPTED** vs `b1` (`8.98 tok/s` vs `6.24 / 6.71` controls, `43.6 / 44.7` prefill vs `23.4-28.8`, `906.0 ms` TTFT; warmed controls in `b3` A/B hit `11.06 / 10.52 tok/s`).
+  - `exp-b3-inkling-t6-aff` (`+ -t 6`, Zen 4 physical cores `[0,2,4,6,8,10]`, `HIGH_PRIORITY_CLASS`, `-bs`, `--prio 2`): **ACCEPTED** vs `b2` (`12.14 tok/s` vs `11.06 / 10.52`, `63.0 / 61.3 tok/s` prefill, `828.0 ms` TTFT, `9.20 GiB` peak mem; `+64.5%` decode, `+131.6%` `1K` / `+100.3%` `4K` prefill, `-57%` TTFT vs `b0` start).
+- **Track C (`Bonsai-2.5-27B-PTQ1_0-CRACK.gguf`, `5.58 GiB`, `Bonsai-demo` build `10709` because `b13004` rejects `ggml type 143`):**
+  - `exp-c0-bonsai-ctl` (`-ctk q4_0 -ctv q4_0`): `19.84 / 18.57 tok/s` decode, `187.4 / 197.4` (`1K`) and `211.0 / 203.8` (`2K`) prefill, `453.0 / 422.0 ms` TTFT, `10.25 / 10.44 GiB` peak mem.
+  - `exp-c1-bonsai-f16kv` (`f16` KV cache): **REJECTED** (`19.77 tok/s` decode vs `19.84 / 18.57`, `10.64 GiB` peak mem).
+- **Not Verified (Deferred to Keep Single-GPU Lock Clean):** `exp-c3-bonsai-ngram-simple` (`--spec-type ngram-simple` cancelled cleanly when external `gpu.lock` owner acquired GPU), multi-stream `--concurrency > 1` (`cN`), and `--long` 32K needle retrieval runs.
+- **Applied Launchers & Winners:** Updated `D:\models\gemma_4_26b\run_maple_native.bat`, `E:\inference-optimisation-pc\scripts\launch_optimized.py`, and `E:\inference-optimisation-pc\best-config.json`; created `E:\OllamaModels\run_gemma4_fast_server.bat` and `E:\OllamaModels\run_inkling2_108exp_fast.bat`.
 

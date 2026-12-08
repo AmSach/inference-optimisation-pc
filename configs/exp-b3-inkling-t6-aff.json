@@ -1,0 +1,41 @@
+{
+  "name": "exp-b3-inkling-t6-aff",
+  "base_url": "http://127.0.0.1:8086",
+  "model": "default",
+  "launch_daemon": [
+    "D:\\tools\\llama-cpp-mainline\\llama-server.exe",
+    "-m", "E:\\maple\\models\\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
+    "--host", "127.0.0.1",
+    "--port", "8086",
+    "-c", "8192",
+    "-ngl", "99",
+    "-fa", "on",
+    "-ctk", "q8_0",
+    "-ctv", "q8_0",
+    "-b", "512",
+    "-ub", "256",
+    "-np", "1",
+    "-t", "6",
+    "-ncmoe", "14",
+    "--no-op-offload",
+    "--jinja",
+    "--chat-template-kwargs", "{\"reasoning_effort\": \"low\"}",
+    "--reasoning-budget", "384",
+    "-lm", "none",
+    "-bs",
+    "--prio", "2"
+  ],
+  "stop_after_run": true,
+  "health_timeout_s": 180,
+  "concurrency": 1,
+  "prefill_lengths": [1024, 4096],
+  "temperature": 0.6,
+  "high_priority": true,
+  "cpu_affinity": [0, 2, 4, 6, 8, 10],
+  "memory": {
+    "cap_gib": 14.5,
+    "probe": ["python", "scripts/mem.py", "llama-server.exe"],
+    "interval_s": 2
+  },
+  "require_ac": true
+}
