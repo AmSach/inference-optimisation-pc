@@ -1,0 +1,62 @@
+{
+  "name": "exp-d0-inkling64-sm89",
+  "base_url": "http://127.0.0.1:8088",
+  "model": "default",
+  "launch_daemon": [
+    "E:\\llama-cpp-sm89\\build_sm89\\bin_custom_sm89\\llama-server.exe",
+    "-m",
+    "E:\\maple\\models\\Inkling-2-Mini-MAPLE-64exp-Work-IQ2_XXS.gguf",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8088",
+    "-c",
+    "8192",
+    "-ngl",
+    "99",
+    "-fa",
+    "on",
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-b",
+    "512",
+    "-ub",
+    "256",
+    "-np",
+    "1",
+    "-t",
+    "6",
+    "--jinja",
+    "-bs",
+    "--prio",
+    "2",
+    "-cram",
+    "0",
+    "-ctxcp",
+    "0",
+    "--poll",
+    "50"
+  ],
+  "stop_after_run": true,
+  "health_timeout_s": 180,
+  "concurrency": 1,
+  "prefill_lengths": [
+    1024,
+    4096
+  ],
+  "temperature": 0.6,
+  "high_priority": true,
+  "cpu_affinity": [0, 2, 4, 6, 8, 10],
+  "memory": {
+    "cap_gib": 14.5,
+    "probe": [
+      "python",
+      "scripts/mem.py",
+      "llama-server.exe"
+    ],
+    "interval_s": 2
+  },
+  "require_ac": true
+}

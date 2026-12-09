@@ -19,15 +19,43 @@ DEFAULT_GPU_LOCK = r"C:\Users\amans\.gemini\antigravity\brain\6a0067ca-8615-42cc
 
 PRESETS = {
     "gemma4-26b": {
-        "bin": r"D:\tools\llama-cpp-b13004\llama-server.exe",
+        "bin": r"E:\llama-cpp-sm89\build_sm89\bin_custom_sm89\llama-server.exe",
         "model": r"E:\OllamaModels\gemma_4_26b_sub5gb_insitu.gguf",
         "port": 8085,
         "flags": [
             "-ngl", "99", "-c", "4096", "-np", "1", "-fa", "on",
-            "-b", "512", "-ub", "256", "-t", "6", "-bs", "--repeat-penalty", "1.1",
+            "-b", "512", "-ub", "256", "-t", "6", "-bs", "--prio", "2",
+            "--poll", "50", "-cram", "0", "-ctxcp", "0",
         ],
+        "cpu_affinity": PHYSICAL_ZEN4_CORES,
         "trim_ram": False,
-        "notes": "Verified Track A winner: 61.94-62.72 tok/s decode, 1257.9 tok/s 2K prefill (vs 27.7 Ollama).",
+        "notes": "Verified exp-a7 winner: 60.95 (62.29 peak) tok/s decode, 1008.0/1750.3 tok/s prefill, 125 ms TTFT, 8.45 GiB RAM.",
+    },
+    "gemma4-32exp": {
+        "bin": r"E:\llama-cpp-sm89\build_sm89\bin_custom_sm89\llama-server.exe",
+        "model": r"E:\maple\models\gemma-4-26B-A4B-MAPLE-32exp.gguf",
+        "port": 8085,
+        "flags": [
+            "-ngl", "99", "-c", "4096", "-np", "1", "-fa", "on",
+            "-b", "512", "-ub", "256", "-t", "6", "-bs", "--prio", "2",
+            "--poll", "50", "-cram", "0", "-ctxcp", "0", "--repeat-penalty", "1.1",
+        ],
+        "cpu_affinity": PHYSICAL_ZEN4_CORES,
+        "trim_ram": False,
+        "notes": "Verified exp-a8 fast variant: 63.32 tok/s decode, 1152.4/1860.0 tok/s prefill, 5.54 GiB RAM.",
+    },
+    "inkling2-64exp": {
+        "bin": r"E:\llama-cpp-sm89\build_sm89\bin_custom_sm89\llama-server.exe",
+        "model": r"E:\maple\models\Inkling-2-Mini-MAPLE-64exp-Work-IQ2_XXS.gguf",
+        "port": 8088,
+        "flags": [
+            "-ngl", "99", "-c", "8192", "-np", "1", "-fa", "on",
+            "-ctk", "q8_0", "-ctv", "q8_0", "-b", "512", "-ub", "256", "-t", "6",
+            "--jinja", "-bs", "--prio", "2", "--poll", "50", "-cram", "0", "-ctxcp", "0",
+        ],
+        "cpu_affinity": PHYSICAL_ZEN4_CORES,
+        "trim_ram": False,
+        "notes": "Verified exp-d0 all-VRAM Inkling: 41.24 tok/s decode, 629.0/683.9 tok/s prefill, 6.28 GiB RAM (3x faster than hybrid).",
     },
     "bonsai-25-27b": {
         "bin": r"E:\OllamaModels\Bonsai-demo\bin\cuda\llama-server.exe",
@@ -37,20 +65,23 @@ PRESETS = {
             "-ngl", "99", "-c", "2560", "-np", "1", "-fa", "on",
             "-ctk", "q4_0", "-ctv", "q4_0", "-b", "512", "-ub", "128", "-t", "4", "--poll", "1", "--prio", "2",
         ],
+        "cpu_affinity": None,
         "trim_ram": False,
         "notes": "Verified Track C winner: 19.84 tok/s decode, 211.0 tok/s 2K prefill (q4_0 KV beat f16 KV).",
     },
     "inkling2-108exp": {
-        "bin": r"D:\tools\llama-cpp-mainline\llama-server.exe",
+        "bin": r"E:\llama-cpp-sm89\build_sm89\bin_custom_sm89\llama-server.exe",
         "model": r"E:\maple\models\Inkling-2-Mini-MAPLE-108exp-TechAgent-UD-Q2_K_XL.gguf",
         "port": 8097,
         "flags": [
-            "-ngl", "99", "-c", "8192", "-np", "1", "-fa", "on",
-            "-ctk", "q8_0", "-ctv", "q8_0", "-b", "512", "-ub", "256", "-t", "6",
-            "-ncmoe", "14", "--no-op-offload", "-lm", "none", "-bs", "--prio", "2", "--jinja",
+            "-ngl", "99", "-c", "4608", "-np", "1", "-fa", "on",
+            "-ctk", "q4_0", "-ctv", "q4_0", "-b", "512", "-ub", "128", "-t", "10",
+            "-ncmoe", "11", "--no-op-offload", "-bs", "--prio", "2", "--poll", "50",
+            "-cram", "0", "-ctxcp", "0", "--jinja",
         ],
+        "cpu_affinity": None,
         "trim_ram": True,
-        "notes": "Verified Track B winner: 12.14 tok/s decode (+64.5%), 63.0/61.3 tok/s prefill (+132%/+100%), 828 ms TTFT.",
+        "notes": "Verified exp-b7 hybrid winner: 13.64 tok/s decode, 73.2/77.8 tok/s prefill (mmap + ncmoe 11 + t 10 SMT).",
     },
 }
 
@@ -92,12 +123,14 @@ def trim_background_working_sets() -> int:
     return trimmed_count
 
 
-def apply_zen4_tuning(pid: int) -> None:
-    """Pin process to 6 physical Zen 4 cores and elevate process priority."""
+def apply_zen4_tuning(pid: int, cpu_affinity: list[int] | None = PHYSICAL_ZEN4_CORES) -> None:
+    """Elevate process priority and optionally pin process to physical Zen 4 cores."""
+    # Step 1: Boost process scheduling class and apply affinity only when preset requests pinning.
     proc = psutil.Process(pid)
     if hasattr(psutil, "HIGH_PRIORITY_CLASS"):
         proc.nice(psutil.HIGH_PRIORITY_CLASS)
-    proc.cpu_affinity(PHYSICAL_ZEN4_CORES)
+    if cpu_affinity:
+        proc.cpu_affinity(cpu_affinity)
 
 
 def main() -> int:
@@ -129,9 +162,11 @@ def main() -> int:
 
     child_env = os.environ.copy()
     child_env["PATH"] = f"{os.path.dirname(spec['bin'])};{child_env.get('PATH', '')}"
+    target_affinity = spec.get("cpu_affinity")
     proc = subprocess.Popen(cmd, env=child_env)
-    apply_zen4_tuning(proc.pid)
-    print(f"[LIVE] PID {proc.pid} pinned to physical Zen 4 cores {PHYSICAL_ZEN4_CORES} on port {spec['port']}.", flush=True)
+    apply_zen4_tuning(proc.pid, cpu_affinity=target_affinity)
+    affinity_label = f"cores {target_affinity}" if target_affinity else "all logical cores (SMT unlocked)"
+    print(f"[LIVE] PID {proc.pid} on port {spec['port']} ({affinity_label}).", flush=True)
     return proc.wait()
 
 

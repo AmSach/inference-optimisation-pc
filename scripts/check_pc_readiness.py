@@ -66,17 +66,18 @@ def check_gpu_state() -> dict:
 def check_active_gpu_processes() -> list[dict]:
     """List running llama-server, llama-bench, or ollama processes."""
     active = []
-    for proc in psutil.process_iter(["pid", "name", "cmdline", "memory_info"]):
+    # Step 1: Filter by process name first to avoid 14s Windows memory_info scans across unrelated processes.
+    for proc in psutil.process_iter(["pid", "name"]):
         try:
             name_low = (proc.info["name"] or "").lower()
             if any(token in name_low for token in ["llama", "ollama", "vllm", "sd-server"]):
                 active.append({
                     "pid": proc.info["pid"],
                     "name": proc.info["name"],
-                    "rss_mib": round(proc.info["memory_info"].rss / (1024**2), 1),
-                    "cmdline": " ".join(proc.info["cmdline"] or [])[:160],
+                    "rss_mib": round(proc.memory_info().rss / (1024**2), 1),
+                    "cmdline": " ".join(proc.cmdline() or [])[:160],
                 })
-        except Exception:
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
             continue
     return active
 

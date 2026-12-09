@@ -1,0 +1,36 @@
+{
+  "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "total_vram_mib": 6140.5,
+  "d2d_copy_bandwidth_gbs": 148.66,
+  "pcie_bandwidth": {
+    "h2d_gbs": 6.58,
+    "d2h_gbs": 6.53
+  },
+  "fp16_gemm_4096_tflops": 21.64,
+  "bf16_gemm_4096_tflops": 21.57,
+  "fp16_gemm_8192_tflops": 20.92,
+  "telemetry_before": {
+    "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "memory.total": "6141",
+    "memory.used": "0",
+    "memory.free": "5920",
+    "temperature.gpu": "53",
+    "power.draw": "1.73",
+    "power.limit": "[N/A]",
+    "clocks.sm": "210",
+    "clocks.mem": "375",
+    "pstate": "P8"
+  },
+  "telemetry_after": {
+    "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "memory.total": "6141",
+    "memory.used": "253",
+    "memory.free": "5668",
+    "temperature.gpu": "66",
+    "power.draw": "51.27",
+    "power.limit": "[N/A]",
+    "clocks.sm": "2040",
+    "clocks.mem": "7001",
+    "pstate": "P3"
+  }
+}
